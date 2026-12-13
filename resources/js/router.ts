@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth';
 
 export const router = createRouter({
     history: createWebHistory(),
+    scrollBehavior: (to) => (to.hash ? { el: to.hash, top: 72, behavior: 'smooth' } : { top: 0 }),
     routes: [
         {
             path: '/',

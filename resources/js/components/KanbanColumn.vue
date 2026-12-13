@@ -59,7 +59,7 @@ function lineBefore(task: Task): boolean {
 
 <template>
     <section
-        class="flex min-h-48 flex-col rounded-2xl border border-ink-200/70 bg-ink-100/70 p-2.5 transition dark:border-ink-800 dark:bg-ink-900/50"
+        class="flex min-h-48 flex-col rounded-3xl border border-ink-200/60 bg-ink-100/60 p-3 transition dark:border-ink-800/80 dark:bg-ink-900/40"
         :class="{ 'ring-2 ring-accent-400/60': dropIndex !== null }"
         :aria-label="label"
         @dragover="onDragOver"
@@ -68,7 +68,7 @@ function lineBefore(task: Task): boolean {
     >
         <header class="mb-2.5 flex items-center justify-between px-1.5">
             <h2 class="flex items-center gap-2 text-sm font-semibold">
-                <span class="size-2.5 rounded-full" :class="dot[status]" aria-hidden="true" />
+                <span class="size-2.5 rounded-full ring-4 ring-current/10" :class="dot[status]" aria-hidden="true" />
                 {{ label }}
                 <span
                     class="rounded-full bg-ink-200 px-1.5 text-xs font-medium text-ink-600 dark:bg-ink-800 dark:text-ink-300"
@@ -96,7 +96,7 @@ function lineBefore(task: Task): boolean {
             <!-- Stays mounted during a drag: removing the element under the cursor cancels the drop. -->
             <p
                 v-if="!tasks.length"
-                class="flex flex-1 items-center justify-center py-6 text-center text-xs text-ink-600 dark:text-ink-400"
+                class="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-ink-300 py-8 text-center text-xs text-ink-600 dark:border-ink-700 dark:text-ink-400"
             >
                 {{ dropIndex !== null ? 'Drop here' : 'Nothing here yet' }}
             </p>

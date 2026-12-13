@@ -40,6 +40,12 @@
     --color-accent-900: #232f73;
     --color-accent-950: #161c45;
 
+    /* Secondary hue for gradients (logo, hero, avatar); every accent palette below pairs it with a neighbour. */
+    --color-accent2-100: #ede9fe;
+    --color-accent2-700: #6d28d9;
+    --color-accent2-800: #5b21b6;
+    --color-accent2-900: #4c1d95;
+
     --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
@@ -94,14 +100,14 @@
     @keyframes check-pop {
         0% {
             transform: scale(1);
-            box-shadow: 0 0 0 0 rgb(50 73 216 / 0.45);
+            box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent-600) 45%, transparent);
         }
         40% {
             transform: scale(1.22);
         }
         100% {
             transform: scale(1);
-            box-shadow: 0 0 0 9px rgb(50 73 216 / 0);
+            box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent-600) 0%, transparent);
         }
     }
     @keyframes ring {
@@ -153,8 +159,11 @@
         }
     }
 
-    --shadow-card: 0 1px 2px rgb(13 16 23 / 0.04), 0 0 0 1px rgb(13 16 23 / 0.02);
-    --shadow-pop: 0 12px 32px -8px rgb(13 16 23 / 0.22), 0 2px 6px rgb(13 16 23 / 0.06);
+    --shadow-card: 0 1px 2px rgb(13 16 23 / 0.05), 0 4px 14px -6px rgb(13 16 23 / 0.08);
+    --shadow-lift:
+        0 2px 4px rgb(13 16 23 / 0.05), 0 14px 28px -12px color-mix(in srgb, var(--color-accent-600) 30%, transparent);
+    --shadow-pop: 0 18px 48px -12px rgb(13 16 23 / 0.32), 0 2px 8px rgb(13 16 23 / 0.08);
+    --shadow-glow: 0 8px 24px -8px color-mix(in srgb, var(--color-accent-600) 55%, transparent);
 }
 
 html {
@@ -169,6 +178,164 @@ html.dark {
 
 body {
     @apply bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100;
+    background-image:
+        radial-gradient(
+            60rem 28rem at 12% -8%,
+            color-mix(in srgb, var(--color-accent-500) 11%, transparent),
+            transparent 60%
+        ),
+        radial-gradient(
+            44rem 24rem at 100% 0%,
+            color-mix(in srgb, var(--color-accent2-700) 8%, transparent),
+            transparent 60%
+        );
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+.dark body {
+    background-image:
+        radial-gradient(
+            60rem 28rem at 12% -8%,
+            color-mix(in srgb, var(--color-accent-500) 20%, transparent),
+            transparent 60%
+        ),
+        radial-gradient(
+            44rem 24rem at 100% 0%,
+            color-mix(in srgb, var(--color-accent2-700) 16%, transparent),
+            transparent 60%
+        );
+}
+html[data-glow='off'] body {
+    background-image: none;
+}
+
+/*
+ * Personalisation (see lib/preferences.ts). Each attribute swaps design tokens only, so components need no
+ * per-preference code. Accent shades are chosen so white text on 600 and text-accent-700/800 on accent-50
+ * stay WCAG AA; the default "indigo" lives in @theme above.
+ */
+html {
+    --row-py: 0.75rem;
+    --card-p: 0.875rem;
+}
+html[data-density='compact'] {
+    --row-py: 0.375rem;
+    --card-p: 0.625rem;
+}
+html[data-radius='sharp'] {
+    --radius-lg: 0.25rem;
+    --radius-xl: 0.375rem;
+    --radius-2xl: 0.5rem;
+    --radius-3xl: 0.625rem;
+}
+html[data-radius='round'] {
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1.5rem;
+    --radius-3xl: 2rem;
+}
+
+html[data-accent='violet'] {
+    --color-accent-50: #f5f3ff;
+    --color-accent-100: #ede9fe;
+    --color-accent-200: #ddd6fe;
+    --color-accent-300: #c4b5fd;
+    --color-accent-400: #a78bfa;
+    --color-accent-500: #8b5cf6;
+    --color-accent-600: #7c3aed;
+    --color-accent-700: #6d28d9;
+    --color-accent-800: #5b21b6;
+    --color-accent-900: #4c1d95;
+    --color-accent-950: #2e1065;
+    --color-accent2-100: #fae8ff;
+    --color-accent2-700: #a21caf;
+    --color-accent2-800: #86198f;
+    --color-accent2-900: #701a75;
+}
+html[data-accent='rose'] {
+    --color-accent-50: #fff1f2;
+    --color-accent-100: #ffe4e6;
+    --color-accent-200: #fecdd3;
+    --color-accent-300: #fda4af;
+    --color-accent-400: #fb7185;
+    --color-accent-500: #f43f5e;
+    --color-accent-600: #e11d48;
+    --color-accent-700: #be123c;
+    --color-accent-800: #9f1239;
+    --color-accent-900: #881337;
+    --color-accent-950: #4c0519;
+    --color-accent2-100: #f3e8ff;
+    --color-accent2-700: #7e22ce;
+    --color-accent2-800: #6b21a8;
+    --color-accent2-900: #581c87;
+}
+html[data-accent='emerald'] {
+    --color-accent-50: #ecfdf5;
+    --color-accent-100: #d1fae5;
+    --color-accent-200: #a7f3d0;
+    --color-accent-300: #6ee7b7;
+    --color-accent-400: #34d399;
+    --color-accent-500: #059669;
+    --color-accent-600: #047857;
+    --color-accent-700: #065f46;
+    --color-accent-800: #064e3b;
+    --color-accent-900: #04382b;
+    --color-accent-950: #022c22;
+    --color-accent2-100: #ccfbf1;
+    --color-accent2-700: #0f766e;
+    --color-accent2-800: #115e59;
+    --color-accent2-900: #134e4a;
+}
+html[data-accent='sky'] {
+    --color-accent-50: #f0f9ff;
+    --color-accent-100: #e0f2fe;
+    --color-accent-200: #bae6fd;
+    --color-accent-300: #7dd3fc;
+    --color-accent-400: #38bdf8;
+    --color-accent-500: #0284c7;
+    --color-accent-600: #0369a1;
+    --color-accent-700: #075985;
+    --color-accent-800: #0c4a6e;
+    --color-accent-900: #0a3b59;
+    --color-accent-950: #082f49;
+    --color-accent2-100: #e0e7ff;
+    --color-accent2-700: #4338ca;
+    --color-accent2-800: #3730a3;
+    --color-accent2-900: #312e81;
+}
+html[data-accent='sunset'] {
+    --color-accent-50: #fff7ed;
+    --color-accent-100: #ffedd5;
+    --color-accent-200: #fed7aa;
+    --color-accent-300: #fdba74;
+    --color-accent-400: #fb923c;
+    --color-accent-500: #ea580c;
+    --color-accent-600: #c2410c;
+    --color-accent-700: #9a3412;
+    --color-accent-800: #7c2d12;
+    --color-accent-900: #6c2710;
+    --color-accent-950: #431407;
+    --color-accent2-100: #ffe4e6;
+    --color-accent2-700: #be123c;
+    --color-accent2-800: #9f1239;
+    --color-accent2-900: #881337;
+}
+html[data-accent='graphite'] {
+    --color-accent-50: #f7f8fa;
+    --color-accent-100: #eef0f4;
+    --color-accent-200: #e1e4ea;
+    --color-accent-300: #c9ced8;
+    --color-accent-400: #98a0ae;
+    --color-accent-500: #6b7383;
+    --color-accent-600: #3b4150;
+    --color-accent-700: #262b37;
+    --color-accent-800: #171b24;
+    --color-accent-900: #0d1017;
+    --color-accent-950: #05070b;
+    --color-accent2-100: #e1e4ea;
+    --color-accent2-700: #262b37;
+    --color-accent2-800: #171b24;
+    --color-accent2-900: #0d1017;
 }
 
 ::selection {
@@ -187,10 +354,14 @@ body {
 
 @layer components {
     .btn {
-        @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium whitespace-nowrap transition duration-150 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-50 active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-ink-950;
+        @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap transition duration-150 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-50 active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-ink-950;
     }
     .btn-primary {
         @apply bg-accent-600 text-white shadow-sm hover:bg-accent-700 active:bg-accent-800;
+        background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%);
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.22),
+            0 6px 16px -6px color-mix(in srgb, var(--color-accent-600) 60%, transparent);
     }
     .btn-ghost {
         @apply text-ink-600 hover:bg-ink-200/60 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-ink-100;
@@ -205,7 +376,7 @@ body {
         @apply h-7 gap-1.5 rounded-md px-2.5 text-xs;
     }
     .field {
-        @apply block h-9 w-full rounded-lg border border-ink-300 bg-white px-3 text-sm text-ink-900 shadow-sm transition-colors placeholder:text-ink-500 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/25 focus:outline-none dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:placeholder:text-ink-400;
+        @apply block h-9 w-full rounded-xl border border-ink-300 bg-white px-3 text-sm text-ink-900 shadow-sm transition-colors placeholder:text-ink-500 focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15 focus:outline-none dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:placeholder:text-ink-400;
     }
     textarea.field {
         @apply h-auto py-2;
@@ -214,7 +385,36 @@ body {
         @apply mb-1.5 block text-xs font-medium text-ink-600 dark:text-ink-400;
     }
     .card {
-        @apply rounded-xl border border-ink-200 bg-white shadow-card dark:border-ink-800 dark:bg-ink-900;
+        @apply rounded-2xl border border-ink-200/80 bg-white shadow-card dark:border-ink-800 dark:bg-ink-900/80;
+    }
+    .card-hover {
+        @apply transition duration-200 hover:-translate-y-px hover:border-accent-300 hover:shadow-lift dark:hover:border-accent-700;
+    }
+    /* Frosted surface for the sticky header and floating bars. */
+    .glass {
+        @apply border-ink-200/70 bg-white/70 backdrop-blur-xl backdrop-saturate-150 dark:border-ink-800/80 dark:bg-ink-950/70;
+    }
+    /* Small status pill: <span class="pill pill-red">. Every tone is AA on its own tint. */
+    .pill {
+        @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums;
+    }
+    .pill-red {
+        @apply bg-red-50 text-red-800 dark:bg-red-950/60 dark:text-red-300;
+    }
+    .pill-amber {
+        @apply bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200;
+    }
+    .pill-accent {
+        @apply bg-accent-50 text-accent-800 dark:bg-accent-950 dark:text-accent-200;
+    }
+    .pill-sky {
+        @apply bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-300;
+    }
+    .pill-green {
+        @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300;
+    }
+    .pill-neutral {
+        @apply bg-ink-100 text-ink-700 dark:bg-ink-800 dark:text-ink-300;
     }
     .popover {
         @apply rounded-xl border border-ink-200 bg-white shadow-pop dark:border-ink-700 dark:bg-ink-900;
