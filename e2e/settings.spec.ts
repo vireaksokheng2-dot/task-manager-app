@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test';
-import { card, expect, registerAccount, test } from './fixtures';
+import { card, expect, HOUR, iso, registerAccount, test } from './fixtures';
 
 test.describe('settings', () => {
     test('updates the profile and time zone', async ({ page }) => {
@@ -139,5 +139,59 @@ base.describe('account security', () => {
             data: { email: acct.email, password: acct.password },
         });
         expect(res.status()).toBe(422);
+    });
+
+    test('personalisation applies instantly, survives a reload and can be reset', async ({ page }) => {
+        await page.goto('/settings');
+        const html = page.locator('html');
+
+        await page.getByRole('button', { name: 'Rose', exact: true }).click();
+        await page.getByRole('button', { name: 'Compact', exact: true }).click();
+        await page.getByRole('button', { name: 'Sharp', exact: true }).click();
+        await expect(html).toHaveAttribute('data-accent', 'rose');
+        await expect(html).toHaveAttribute('data-density', 'compact');
+        await expect(html).toHaveAttribute('data-radius', 'sharp');
+
+        await page.reload();
+        await expect(html).toHaveAttribute('data-accent', 'rose'); // applied before first paint, from storage
+        await expect(page.getByRole('button', { name: 'Rose', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+        await page.getByRole('button', { name: 'Reset to defaults' }).click();
+        await expect(html).toHaveAttribute('data-accent', 'indigo');
+        await expect(html).toHaveAttribute('data-density', 'comfortable');
+    });
+
+    test('dashboard toggles hide Next up and the summary tiles', async ({ page, api }) => {
+        await api.createTask({ title: 'Upcoming call', remind_at: iso(2 * HOUR), due_at: iso(2 * HOUR) });
+        await page.goto('/');
+        await expect(page.getByRole('region', { name: 'Next up' })).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
+
+        await page.getByRole('link', { name: 'Settings' }).click();
+        await page.getByRole('checkbox', { name: /Show .Next up./ }).uncheck();
+        await page.getByRole('checkbox', { name: 'Show summary tiles' }).uncheck();
+
+        await page.getByRole('link', { name: 'Tasks' }).click();
+        await expect(page.getByLabel('Quick add a task')).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Next up' })).toHaveCount(0);
+        await expect(page.getByRole('region', { name: 'Summary' })).toHaveCount(0);
+    });
+
+    test('the header picker changes the accent colour', async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('button', { name: 'Choose accent colour' }).click();
+        await page.getByRole('button', { name: 'Ocean', exact: true }).click();
+        await expect(page.locator('html')).toHaveAttribute('data-accent', 'sky');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog', { name: 'Accent colour' })).toHaveCount(0);
+    });
+
+    test('the default view preference is honoured', async ({ page, api }) => {
+        await api.createTask({ title: 'Anything' });
+        await page.goto('/settings');
+        await page.getByRole('group', { name: 'Default view' }).getByRole('button', { name: 'List' }).click();
+        await page.evaluate(() => localStorage.removeItem('taskly.view'));
+        await page.getByRole('link', { name: 'Tasks' }).click();
+        await expect(page.getByRole('button', { name: 'List', exact: true })).toHaveAttribute('aria-pressed', 'true');
     });
 });

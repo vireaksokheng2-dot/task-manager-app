@@ -4,7 +4,7 @@ withDefaults(defineProps<{ size?: number }>(), { size: 32 });
 
 <template>
     <span
-        class="inline-flex shrink-0 items-center justify-center rounded-[28%] bg-accent-600 text-white shadow-sm"
+        class="inline-flex shrink-0 items-center justify-center rounded-[30%] bg-gradient-to-br from-accent-500 via-accent-600 to-accent2-700 text-white shadow-glow ring-1 ring-white/20 ring-inset"
         :style="{ width: `${size}px`, height: `${size}px` }"
         aria-hidden="true"
     >

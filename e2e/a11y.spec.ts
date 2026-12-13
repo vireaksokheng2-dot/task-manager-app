@@ -50,6 +50,7 @@ for (const theme of ['light', 'dark'] as const) {
         });
 
         test('board, list, dialog, bell and settings', async ({ page, api }) => {
+            test.setTimeout(90_000); // nine axe audits in a row
             const work = await api.createLabel('Work');
             await api.createTask({
                 title: 'Overdue report',
@@ -90,6 +91,10 @@ for (const theme of ['light', 'dark'] as const) {
             const dialog = await openNewTask(page);
             await dialog.getByRole('button', { name: 'Create task' }).click(); // shows the validation error
             await audit(page, 'new dialog with error');
+            await page.keyboard.press('Escape');
+
+            await page.getByRole('button', { name: 'Choose accent colour' }).click();
+            await audit(page, 'accent picker');
             await page.keyboard.press('Escape');
 
             await page.getByRole('button', { name: 'Reminders' }).click();

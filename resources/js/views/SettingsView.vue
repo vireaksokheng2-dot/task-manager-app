@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import AccentSwatches from '@/components/AccentSwatches.vue';
 import AppHeader from '@/components/AppHeader.vue';
+import Icon from '@/components/Icon.vue';
 import LabelChip from '@/components/LabelChip.vue';
+import SegmentedControl from '@/components/SegmentedControl.vue';
 import { ApiError } from '@/lib/api';
+import { prefs, resetPreferences } from '@/lib/preferences';
 import { getThemeMode, setThemeMode, type ThemeMode } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
 import { useLabelStore } from '@/stores/labels';
@@ -161,6 +165,13 @@ onMounted(() => {
     if (!labels.loaded) void labels.fetchAll().catch(() => undefined);
 });
 
+const toggles: { key: 'showNextUp' | 'showSummary' | 'glow' | 'celebrate'; title: string; hint: string }[] = [
+    { key: 'showNextUp', title: 'Show “Next up”', hint: 'A countdown to your next reminder or deadline.' },
+    { key: 'showSummary', title: 'Show summary tiles', hint: 'Open, due today, overdue and completed counts.' },
+    { key: 'glow', title: 'Ambient background glow', hint: 'A soft accent-coloured haze behind the page.' },
+    { key: 'celebrate', title: 'Celebrate completed tasks', hint: 'A little confetti when you finish something.' },
+];
+
 const themes: { value: ThemeMode; label: string }[] = [
     { value: 'system', label: 'System' },
     { value: 'light', label: 'Light' },
@@ -223,6 +234,118 @@ const themes: { value: ThemeMode; label: string }[] = [
                         {{ profileBusy ? 'Saving…' : 'Save profile' }}
                     </button>
                 </form>
+            </section>
+
+            <!-- Personalize: browser-local look & feel -->
+            <section id="s-personalize" class="card p-5" aria-labelledby="s-personalize-h">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h2 id="s-personalize-h" class="flex items-center gap-2 text-base font-semibold">
+                            <Icon name="sparkle" :size="16" class="text-accent-600 dark:text-accent-300" />Personalize
+                        </h2>
+                        <p class="mt-1 text-xs text-ink-600 dark:text-ink-400">
+                            Make Taskly yours. Changes apply instantly and are saved in this browser.
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" @click="resetPreferences()">
+                        Reset to defaults
+                    </button>
+                </div>
+
+                <!-- live preview -->
+                <div
+                    class="mt-4 rounded-2xl border border-ink-200 bg-ink-50 p-4 dark:border-ink-800 dark:bg-ink-950/40"
+                    aria-hidden="true"
+                >
+                    <div class="card relative overflow-hidden py-(--row-py) pr-4 pl-5">
+                        <span class="absolute inset-y-2 left-1.5 w-1 rounded-full bg-amber-400" />
+                        <div class="flex items-center gap-3">
+                            <span class="check" />
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-medium">Call the dentist</p>
+                                <p class="mt-0.5 flex items-center gap-2 text-xs text-ink-600 dark:text-ink-400">
+                                    <span class="pill pill-accent"
+                                        ><Icon name="calendar" :size="12" />Today, 5:00 PM</span
+                                    >
+                                    <span class="pill pill-neutral">Health</span>
+                                </p>
+                            </div>
+                            <span class="btn btn-primary btn-sm">Snooze</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 space-y-5">
+                    <fieldset>
+                        <legend class="label">Accent colour</legend>
+                        <AccentSwatches />
+                    </fieldset>
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <span class="label">Density</span>
+                            <SegmentedControl
+                                v-model="prefs.density"
+                                label="Density"
+                                :options="[
+                                    { value: 'comfortable', label: 'Comfortable' },
+                                    { value: 'compact', label: 'Compact' },
+                                ]"
+                            />
+                        </div>
+                        <div>
+                            <span class="label">Corners</span>
+                            <SegmentedControl
+                                v-model="prefs.radius"
+                                label="Corners"
+                                :options="[
+                                    { value: 'sharp', label: 'Sharp' },
+                                    { value: 'soft', label: 'Soft' },
+                                    { value: 'round', label: 'Round' },
+                                ]"
+                            />
+                        </div>
+                    </div>
+                    <div class="space-y-5">
+                        <div>
+                            <span class="label">Open tasks in</span>
+                            <SegmentedControl
+                                v-model="prefs.defaultView"
+                                label="Default view"
+                                :options="[
+                                    { value: 'last', label: 'Last used' },
+                                    { value: 'agenda', label: 'Agenda' },
+                                    { value: 'board', label: 'Board' },
+                                    { value: 'list', label: 'List' },
+                                ]"
+                            />
+                        </div>
+                        <div>
+                            <span class="label">Sort the list view by</span>
+                            <SegmentedControl
+                                v-model="prefs.listSort"
+                                label="List sort order"
+                                :options="[
+                                    { value: 'due', label: 'Due date' },
+                                    { value: 'priority', label: 'Priority' },
+                                    { value: 'title', label: 'Title' },
+                                    { value: 'newest', label: 'Newest' },
+                                ]"
+                            />
+                        </div>
+                    </div>
+
+                    <fieldset class="space-y-3">
+                        <legend class="label">Dashboard</legend>
+                        <label v-for="t in toggles" :key="t.key" class="flex cursor-pointer items-start gap-3">
+                            <input v-model="prefs[t.key]" type="checkbox" class="mt-1 h-4 w-4 accent-accent-600" />
+                            <span>
+                                <span class="block text-sm font-medium">{{ t.title }}</span>
+                                <span class="block text-xs text-ink-600 dark:text-ink-400">{{ t.hint }}</span>
+                            </span>
+                        </label>
+                    </fieldset>
+                </div>
             </section>
 
             <!-- Preferences -->

@@ -9,6 +9,14 @@
         /* Apply the saved theme before first paint to avoid a light flash. */
         (function () { try { var m = localStorage.getItem('taskly.theme'); var d = m === 'dark' || (m !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); } catch (e) {} })();
     </script>
+    <script>
+        /* Apply saved personalisation (accent, density, corners, glow) before first paint. Keep in sync with lib/preferences.ts. */
+        (function () { try { var p = JSON.parse(localStorage.getItem('taskly.prefs') || '{}'), d = document.documentElement.dataset;
+            if (['violet','rose','emerald','sky','sunset','graphite'].indexOf(p.accent) > -1) d.accent = p.accent;
+            if (p.density === 'compact') d.density = 'compact';
+            if (p.radius === 'sharp' || p.radius === 'round') d.radius = p.radius;
+            if (p.glow === false) d.glow = 'off'; } catch (e) {} })();
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
 </head>
 <body>

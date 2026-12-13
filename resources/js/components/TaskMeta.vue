@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import Icon from '@/components/Icon.vue';
-import { formatDistance, formatRelative, isOverdue } from '@/lib/dates';
+import { dayDiff, formatDistance, formatRelative, isOverdue } from '@/lib/dates';
 import { useTaskStore } from '@/stores/tasks';
 import type { Task } from '@/types';
 
@@ -16,6 +16,7 @@ const dueSoon = computed(() => {
     const ms = new Date(props.task.due_at).getTime() - store.now;
     return ms > 0 && ms <= 2 * 3_600_000;
 });
+const dueToday = computed(() => !!props.task.due_at && !done.value && dayDiff(props.task.due_at, store.now) === 0);
 const checklistDone = computed(() => props.task.checklist.filter((i) => i.is_done).length);
 const muted = 'text-ink-600 dark:text-ink-400';
 </script>
@@ -25,17 +26,14 @@ const muted = 'text-ink-600 dark:text-ink-400';
         <span
             v-if="task.due_at"
             class="inline-flex items-center gap-1 tabular-nums"
-            :class="overdue ? 'font-medium text-red-700 dark:text-red-400' : muted"
+            :class="overdue ? 'pill pill-red' : dueToday ? 'pill pill-sky' : muted"
             :title="overdue ? 'Overdue' : 'Due'"
         >
             <Icon name="calendar" :size="13" />{{ formatRelative(task.due_at, store.now) }}
         </span>
-        <span
-            v-if="dueSoon"
-            class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900 tabular-nums dark:bg-amber-950 dark:text-amber-200"
-            title="Due soon"
-            >{{ formatDistance(task.due_at!, store.now) }}</span
-        >
+        <span v-if="dueSoon" class="pill pill-amber" title="Due soon">{{
+            formatDistance(task.due_at!, store.now)
+        }}</span>
         <span
             v-if="task.remind_at && !done"
             class="inline-flex items-center gap-1 tabular-nums"

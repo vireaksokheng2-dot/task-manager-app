@@ -5,6 +5,7 @@ import PriorityTag from '@/components/PriorityTag.vue';
 import TaskMeta from '@/components/TaskMeta.vue';
 import { draggingId } from '@/lib/drag';
 import { usePop } from '@/lib/pop';
+import { priorityBars } from '@/lib/ui';
 import type { Task } from '@/types';
 
 const props = defineProps<{ task: Task }>();
@@ -14,6 +15,9 @@ const MAX_LABELS = 3;
 const { popping, trigger: pop } = usePop();
 
 const done = computed(() => props.task.status === 'done');
+const hasMeta = computed(
+    () => !!(props.task.due_at || (props.task.remind_at && !done.value) || props.task.recurrence !== 'none'),
+);
 const dragging = computed(() => draggingId.value === props.task.id);
 const checklistDone = computed(() => props.task.checklist.filter((i) => i.is_done).length);
 const checklistPct = computed(() =>
@@ -31,11 +35,16 @@ function onDragStart(e: DragEvent) {
     <article
         :data-task-id="task.id"
         draggable="true"
-        class="card group cursor-grab p-3.5 transition hover:border-ink-300 hover:shadow-md active:cursor-grabbing dark:hover:border-ink-600"
+        class="card card-hover group relative cursor-grab overflow-hidden p-(--card-p) pl-4 active:cursor-grabbing"
         :class="{ 'opacity-40': dragging }"
         @dragstart="onDragStart"
         @dragend="draggingId = null"
     >
+        <span
+            class="absolute inset-y-0 left-0 w-1"
+            :class="done ? 'bg-emerald-400 dark:bg-emerald-600' : priorityBars[task.priority]"
+            aria-hidden="true"
+        />
         <div class="flex items-start gap-3">
             <input
                 type="checkbox"
@@ -59,13 +68,6 @@ function onDragStart(e: DragEvent) {
             </button>
         </div>
 
-        <div v-if="task.labels.length" class="mt-2.5 flex flex-wrap gap-1 pl-[30px]">
-            <LabelChip v-for="l in task.labels.slice(0, MAX_LABELS)" :key="l.id" :label="l" />
-            <span v-if="task.labels.length > MAX_LABELS" class="px-1 text-xs text-ink-600 dark:text-ink-400"
-                >+{{ task.labels.length - MAX_LABELS }}</span
-            >
-        </div>
-
         <div
             v-if="task.checklist.length"
             class="mt-2.5 flex items-center gap-2 pl-[30px] text-xs text-ink-600 dark:text-ink-400"
@@ -81,8 +83,15 @@ function onDragStart(e: DragEvent) {
             </span>
         </div>
 
-        <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[30px]">
+        <div class="mt-2.5 flex flex-wrap items-center gap-1.5 pl-[30px]">
             <PriorityTag :priority="task.priority" />
+            <LabelChip v-for="l in task.labels.slice(0, MAX_LABELS)" :key="l.id" :label="l" />
+            <span v-if="task.labels.length > MAX_LABELS" class="px-1 text-xs text-ink-600 dark:text-ink-400"
+                >+{{ task.labels.length - MAX_LABELS }}</span
+            >
+        </div>
+
+        <div v-if="hasMeta" class="mt-2.5 pl-[30px]">
             <TaskMeta :task="task" :checklist="false" />
         </div>
     </article>

@@ -116,7 +116,7 @@ const complete = (n: AppNotification) =>
 
         <div
             v-if="open"
-            class="popover animate-pop-in absolute right-0 z-40 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden"
+            class="popover animate-pop-in absolute right-0 z-40 mt-2 w-[24rem] max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden"
         >
             <div class="flex items-center justify-between border-b border-ink-200 px-4 py-3 dark:border-ink-800">
                 <h2 class="text-sm font-semibold">Reminders</h2>
@@ -130,7 +130,11 @@ const complete = (n: AppNotification) =>
             </div>
 
             <ul class="max-h-[26rem] divide-y divide-ink-200 overflow-y-auto dark:divide-ink-800">
-                <li v-for="n in notifications.items" :key="n.id" class="px-4 py-3">
+                <li
+                    v-for="n in notifications.items"
+                    :key="n.id"
+                    class="bg-accent-50/50 px-4 py-3 dark:bg-accent-950/30"
+                >
                     <button class="block w-full cursor-pointer text-left" @click="openItem(n)">
                         <span class="eyebrow block !text-[10px]">Reminder · {{ formatDistance(n.created_at) }}</span>
                         <span class="mt-0.5 block text-sm leading-snug font-medium">{{

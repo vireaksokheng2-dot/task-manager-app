@@ -9,13 +9,16 @@ import KanbanColumn from '@/components/KanbanColumn.vue';
 import QuickAdd from '@/components/QuickAdd.vue';
 import TaskModal from '@/components/TaskModal.vue';
 import TaskRow from '@/components/TaskRow.vue';
-import { formatRelative, isOverdue } from '@/lib/dates';
+import { formatDistance, formatRelative, isOverdue } from '@/lib/dates';
+import { confettiFromTask } from '@/lib/confetti';
 import { collapse } from '@/lib/motion';
+import { prefs } from '@/lib/preferences';
 import { useAuthStore } from '@/stores/auth';
 import { useLabelStore } from '@/stores/labels';
 import { useNotificationStore } from '@/stores/notifications';
 import { useTaskStore } from '@/stores/tasks';
 import { useToastStore } from '@/stores/toasts';
+import type { ListSort } from '@/lib/preferences';
 import { PRIORITIES, STATUSES, type Task, type TaskPriority, type TaskStatus } from '@/types';
 
 const store = useTaskStore();
@@ -32,6 +35,7 @@ const quickAdd = useTemplateRef<InstanceType<typeof QuickAdd>>('quickAdd');
 type View = 'agenda' | 'board' | 'list';
 const VIEW_KEY = 'taskly.view';
 function initialView(): View {
+    if (prefs.defaultView !== 'last') return prefs.defaultView;
     try {
         const saved = localStorage.getItem(VIEW_KEY);
         if (saved === 'agenda' || saved === 'board' || saved === 'list') return saved;
@@ -76,10 +80,25 @@ const columns = computed(() => STATUSES.map((s) => ({ ...s, tasks: store.columns
 
 const filtered = computed(() => store.tasks.filter(matches));
 
+const PRIORITY_RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+const SORTS: { value: ListSort; label: string }[] = [
+    { value: 'due', label: 'Due date' },
+    { value: 'priority', label: 'Priority' },
+    { value: 'title', label: 'Title' },
+    { value: 'newest', label: 'Newest' },
+];
 const listTasks = computed(() => {
     const dueKey = (t: Task) => (t.due_at ? new Date(t.due_at).getTime() : Infinity);
+    const byDue = (a: Task, b: Task) => dueKey(a) - dueKey(b) || a.id - b.id;
+    const order: Record<ListSort, (a: Task, b: Task) => number> = {
+        due: byDue,
+        priority: (a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || byDue(a, b),
+        title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || a.id - b.id,
+        newest: (a, b) => b.id - a.id,
+    };
+    // Finished tasks always sink to the bottom, whatever the order.
     return [...filtered.value].sort(
-        (a, b) => Number(a.status === 'done') - Number(b.status === 'done') || dueKey(a) - dueKey(b) || a.id - b.id,
+        (a, b) => Number(a.status === 'done') - Number(b.status === 'done') || order[prefs.listSort](a, b),
     );
 });
 
@@ -117,12 +136,57 @@ const summaryLine = computed(() => {
     return open ? 'Nothing is due today.' : 'You have nothing open.';
 });
 
-const summary = computed(() => [
-    { label: 'Open', value: store.stats.open, tone: '' },
-    { label: 'Due today', value: store.stats.dueToday, tone: 'text-amber-700 dark:text-amber-400' },
-    { label: 'Overdue', value: store.stats.overdue, tone: store.stats.overdue ? 'text-red-700 dark:text-red-400' : '' },
-    { label: 'Completed', value: store.stats.done, tone: 'text-emerald-700 dark:text-emerald-400' },
+const summary = computed<{ label: string; value: number; tone: string; icon: IconName; badge: string }[]>(() => [
+    {
+        label: 'Open',
+        value: store.stats.open,
+        tone: '',
+        icon: 'inbox',
+        badge: 'bg-accent-50 text-accent-700 dark:bg-accent-950 dark:text-accent-300',
+    },
+    {
+        label: 'Due today',
+        value: store.stats.dueToday,
+        tone: 'text-amber-700 dark:text-amber-400',
+        icon: 'clock',
+        badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    },
+    {
+        label: 'Overdue',
+        value: store.stats.overdue,
+        tone: store.stats.overdue ? 'text-red-700 dark:text-red-400' : '',
+        icon: 'flag',
+        badge: 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300',
+    },
+    {
+        label: 'Completed',
+        value: store.stats.done,
+        tone: 'text-emerald-700 dark:text-emerald-400',
+        icon: 'check',
+        badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+    },
 ]);
+
+// The soonest moment that will actually notify you: a pending reminder, else a deadline still ahead.
+const nextUp = computed(() => {
+    let best: { task: Task; at: string; kind: 'reminder' | 'due' } | null = null;
+    for (const t of store.tasks) {
+        if (t.status === 'done') continue;
+        const candidates: { at: string; kind: 'reminder' | 'due' }[] = [];
+        if (t.remind_at && !t.reminded_at) candidates.push({ at: t.remind_at, kind: 'reminder' });
+        if (t.due_at) candidates.push({ at: t.due_at, kind: 'due' });
+        for (const c of candidates) {
+            if (new Date(c.at).getTime() <= store.now) continue;
+            if (!best || new Date(c.at).getTime() < new Date(best.at).getTime()) best = { task: t, ...c };
+        }
+    }
+    return best;
+});
+const showNext = computed(() => prefs.showNextUp && !!nextUp.value);
+const progressPct = computed(() => {
+    const total = store.stats.open + store.stats.done;
+    return total ? Math.round((store.stats.done / total) * 100) : 0;
+});
 
 // --- actions --------------------------------------------------------------
 const openNew = (status?: TaskStatus) => (modal.value = { task: null, status });
@@ -134,8 +198,13 @@ function openTaskById(id: number) {
     else toasts.push('That task no longer exists.', 'info');
 }
 
+function celebrate(id: number) {
+    if (prefs.celebrate) confettiFromTask(id);
+}
+
 async function toggle(task: Task) {
     try {
+        if (task.status !== 'done') celebrate(task.id);
         await store.update(task.id, { status: task.status === 'done' ? 'todo' : 'done' });
     } catch (e) {
         toasts.push(e instanceof Error ? e.message : 'Could not update the task.', 'error');
@@ -144,6 +213,7 @@ async function toggle(task: Task) {
 
 async function setStatus(task: Task, status: TaskStatus) {
     try {
+        if (status === 'done' && task.status !== 'done') celebrate(task.id);
         await store.update(task.id, { status });
     } catch (e) {
         toasts.push(e instanceof Error ? e.message : 'Could not update the task.', 'error');
@@ -162,6 +232,8 @@ async function snooze(task: Task, until: Date) {
 
 async function onDrop(id: number, status: TaskStatus, index: number) {
     try {
+        const moved = store.tasks.find((t) => t.id === id);
+        if (status === 'done' && moved && moved.status !== 'done') celebrate(id);
         await store.move(id, status, index);
     } catch (e) {
         toasts.push(e instanceof Error ? e.message : 'Could not move the task.', 'error');
@@ -211,33 +283,98 @@ onBeforeUnmount(() => {
             <h1 class="sr-only">Your tasks</h1>
 
             <!-- hero -->
-            <div class="rise mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <div class="rise mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                 <div>
                     <p class="eyebrow">{{ todayLabel }}</p>
-                    <p class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{{ greeting }}</p>
-                    <p v-if="store.loaded" class="mt-1 text-sm text-ink-600 dark:text-ink-400">{{ summaryLine }}</p>
+                    <p class="mt-1.5 text-3xl font-semibold tracking-tight sm:text-4xl">{{ greeting }}</p>
+                    <p v-if="store.loaded" class="mt-1.5 text-[15px] text-ink-600 dark:text-ink-400">
+                        {{ summaryLine }}
+                    </p>
                 </div>
-                <button class="btn btn-primary" aria-keyshortcuts="n" title="Shortcut: n" @click="openNew()">
-                    <Icon name="plus" :size="16" />New task
+                <button
+                    class="btn btn-primary !h-11 !px-5 !text-[15px]"
+                    aria-keyshortcuts="n"
+                    title="Shortcut: n"
+                    @click="openNew()"
+                >
+                    <Icon name="plus" :size="18" />New task
                 </button>
             </div>
 
-            <!-- summary -->
-            <section
-                class="card rise mb-6 grid grid-cols-2 divide-ink-200 sm:grid-cols-4 sm:divide-x dark:divide-ink-800"
-                style="--d: 70ms"
-                aria-label="Summary"
+            <div
+                v-if="showNext || prefs.showSummary"
+                class="mb-6 grid gap-4"
+                :class="showNext && prefs.showSummary ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : ''"
             >
-                <div
-                    v-for="(s, i) in summary"
-                    :key="s.label"
-                    class="px-5 py-4"
-                    :class="{ 'border-t border-ink-200 sm:border-t-0 dark:border-ink-800': i > 1 }"
+                <!-- next up: the one thing that will ping you next -->
+                <section
+                    v-if="showNext && nextUp"
+                    class="rise relative isolate flex flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-accent-600 via-accent-700 to-accent2-800 p-6 text-white shadow-lift ring-1 ring-white/10"
+                    style="--d: 50ms"
+                    aria-label="Next up"
                 >
-                    <div class="text-xs font-medium text-ink-600 dark:text-ink-400">{{ s.label }}</div>
-                    <div class="mt-0.5 text-2xl font-semibold" :class="s.tone"><AnimatedNumber :value="s.value" /></div>
-                </div>
-            </section>
+                    <span
+                        class="pointer-events-none absolute -top-16 -right-10 -z-10 size-56 rounded-full bg-white/10 blur-2xl"
+                        aria-hidden="true"
+                    />
+                    <span
+                        class="pointer-events-none absolute -bottom-20 -left-10 -z-10 size-56 rounded-full bg-accent2-100/20 blur-3xl"
+                        aria-hidden="true"
+                    />
+                    <p class="flex items-center gap-1.5 text-xs font-medium tracking-wide text-white/80 uppercase">
+                        <Icon :name="nextUp.kind === 'reminder' ? 'bell-ring' : 'calendar'" :size="14" />
+                        Next up · {{ nextUp.kind === 'reminder' ? 'reminder' : 'due' }}
+                    </p>
+                    <p class="mt-4 text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
+                        {{ formatDistance(nextUp.at, store.now) }}
+                    </p>
+                    <div class="mt-6 border-t border-white/20 pt-4">
+                        <button
+                            class="block max-w-full cursor-pointer rounded-lg text-left text-xl leading-snug font-semibold break-words hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            @click="openTask(nextUp.task)"
+                        >
+                            {{ nextUp.task.title }}
+                        </button>
+                        <p class="mt-1 text-sm text-white/80 tabular-nums">
+                            {{ formatRelative(nextUp.at, store.now) }}
+                        </p>
+                    </div>
+                </section>
+
+                <!-- summary -->
+                <section
+                    v-if="prefs.showSummary"
+                    class="grid grid-cols-2 gap-3"
+                    :class="showNext ? '' : 'sm:grid-cols-4'"
+                    aria-label="Summary"
+                >
+                    <div
+                        v-for="(s, i) in summary"
+                        :key="s.label"
+                        class="card rise relative px-5 py-4"
+                        :style="{ '--d': `${90 + i * 50}ms` }"
+                    >
+                        <span
+                            class="absolute top-3.5 right-3.5 flex size-8 items-center justify-center rounded-xl"
+                            :class="s.badge"
+                            aria-hidden="true"
+                            ><Icon :name="s.icon" :size="16"
+                        /></span>
+                        <div class="text-xs font-medium text-ink-600 dark:text-ink-400">{{ s.label }}</div>
+                        <div class="mt-1 text-3xl font-semibold tracking-tight" :class="s.tone">
+                            <AnimatedNumber :value="s.value" />
+                        </div>
+                        <span
+                            v-if="s.label === 'Completed' && store.stats.done"
+                            class="mt-2.5 block h-1 overflow-hidden rounded-full bg-ink-200 dark:bg-ink-800"
+                            aria-hidden="true"
+                            ><span
+                                class="block h-full rounded-full bg-emerald-500 transition-all duration-700"
+                                :style="{ width: `${progressPct}%` }"
+                        /></span>
+                    </div>
+                </section>
+            </div>
 
             <QuickAdd ref="quickAdd" class="rise mb-6" style="--d: 140ms" />
 
@@ -275,18 +412,22 @@ onBeforeUnmount(() => {
                     <input v-model="onlyOverdue" type="checkbox" class="check check-sq" /> Overdue only
                 </label>
 
+                <select v-if="view === 'list'" v-model="prefs.listSort" class="field !w-auto" aria-label="Sort tasks">
+                    <option v-for="o in SORTS" :key="o.value" :value="o.value">Sort: {{ o.label }}</option>
+                </select>
+
                 <div
-                    class="ml-auto flex rounded-lg border border-ink-300 bg-white p-0.5 shadow-sm dark:border-ink-700 dark:bg-ink-900"
+                    class="ml-auto flex gap-0.5 rounded-xl bg-ink-200/60 p-1 dark:bg-ink-900"
                     role="group"
                     aria-label="View"
                 >
                     <button
                         v-for="v in VIEWS"
                         :key="v.value"
-                        class="btn !h-8 !px-2.5"
+                        class="btn !h-8 !rounded-lg !px-3"
                         :class="
                             view === v.value
-                                ? 'bg-accent-50 text-accent-800 dark:bg-accent-950 dark:text-accent-200'
+                                ? 'bg-white text-ink-900 shadow-sm dark:bg-ink-700 dark:text-white'
                                 : 'btn-ghost'
                         "
                         :aria-pressed="view === v.value"
@@ -373,7 +514,7 @@ onBeforeUnmount(() => {
                     v-else
                     tag="ul"
                     v-bind="rowMotion"
-                    class="card divide-y divide-ink-200 overflow-hidden dark:divide-ink-800"
+                    class="card divide-y divide-ink-100 overflow-hidden dark:divide-ink-800"
                 >
                     <TaskRow
                         v-for="t in listTasks"

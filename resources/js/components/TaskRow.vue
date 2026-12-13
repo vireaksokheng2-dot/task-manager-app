@@ -6,6 +6,7 @@ import PriorityTag from '@/components/PriorityTag.vue';
 import SnoozeOptions from '@/components/SnoozeOptions.vue';
 import TaskMeta from '@/components/TaskMeta.vue';
 import { usePop } from '@/lib/pop';
+import { priorityBars } from '@/lib/ui';
 import { STATUSES, type Task, type TaskStatus } from '@/types';
 
 const props = withDefaults(defineProps<{ task: Task; showStatus?: boolean }>(), { showStatus: false });
@@ -29,7 +30,15 @@ function pick(until: Date) {
 </script>
 
 <template>
-    <li class="px-4 py-3" :data-task-id="task.id">
+    <li
+        class="group/row relative py-(--row-py) pr-4 pl-5 transition-colors hover:bg-ink-50 dark:hover:bg-ink-800/40"
+        :data-task-id="task.id"
+    >
+        <span
+            class="absolute inset-y-2.5 left-1.5 w-1 rounded-full"
+            :class="done ? 'bg-emerald-400 dark:bg-emerald-600' : priorityBars[task.priority]"
+            aria-hidden="true"
+        />
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <input
                 type="checkbox"
@@ -78,7 +87,7 @@ function pick(until: Date) {
             </select>
         </div>
 
-        <div v-if="snoozing" class="mt-2.5 animate-fade-in pl-[30px]">
+        <div v-if="snoozing" class="mt-3 animate-fade-in rounded-xl bg-ink-50 p-3 pl-[30px] dark:bg-ink-800/50">
             <p class="mb-1.5 text-xs text-ink-600 dark:text-ink-400">Remind me again in…</p>
             <SnoozeOptions :label="`Snooze ${task.title} until`" @pick="pick" />
         </div>

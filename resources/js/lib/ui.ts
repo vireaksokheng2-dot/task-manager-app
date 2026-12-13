@@ -15,6 +15,14 @@ export const priorityDots: Record<TaskPriority, string> = {
     urgent: 'bg-red-600',
 };
 
+/** Left-edge accent per priority, so urgency is scannable down a list without reading. */
+export const priorityBars: Record<TaskPriority, string> = {
+    low: 'bg-ink-300 dark:bg-ink-600',
+    medium: 'bg-sky-400',
+    high: 'bg-amber-400',
+    urgent: 'bg-red-500',
+};
+
 export function initials(name: string): string {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return '?';

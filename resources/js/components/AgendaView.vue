@@ -49,8 +49,10 @@ const tone = {
                 :style="{ '--d': `${Math.min(i, 5) * 60}ms` }"
                 :aria-labelledby="`agenda-${g.key}`"
             >
-                <header class="mb-2 flex items-baseline gap-2 px-1">
-                    <h2 :id="`agenda-${g.key}`" class="text-sm font-semibold" :class="tone[g.tone]">{{ g.title }}</h2>
+                <header class="mb-2.5 flex items-baseline gap-2 px-1">
+                    <h2 :id="`agenda-${g.key}`" class="text-[15px] font-semibold tracking-tight" :class="tone[g.tone]">
+                        {{ g.title }}
+                    </h2>
                     <span v-if="g.subtitle" class="text-xs text-ink-600 dark:text-ink-400">{{ g.subtitle }}</span>
                     <span class="ml-auto text-xs text-ink-600 tabular-nums dark:text-ink-400">{{
                         g.items.length
@@ -59,7 +61,7 @@ const tone = {
                 <TransitionGroup
                     tag="ul"
                     v-bind="collapse"
-                    class="card divide-y divide-ink-200 overflow-hidden dark:divide-ink-800"
+                    class="card divide-y divide-ink-100 overflow-hidden dark:divide-ink-800"
                 >
                     <TaskRow
                         v-for="t in g.items"

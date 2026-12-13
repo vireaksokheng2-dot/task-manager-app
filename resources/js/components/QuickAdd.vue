@@ -66,13 +66,13 @@ defineExpose({ focus: () => input.value?.focus() });
             <Icon
                 name="plus"
                 :size="18"
-                class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-500 dark:text-ink-400"
+                class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-accent-600 dark:text-accent-400"
             />
             <input
                 ref="input"
                 v-model="text"
                 type="text"
-                class="field !h-12 !rounded-xl !pr-24 !pl-11 !text-[15px]"
+                class="field !h-14 !rounded-2xl !pr-28 !pl-12 !text-base shadow-card"
                 maxlength="300"
                 :placeholder="placeholder"
                 aria-label="Quick add a task"
@@ -82,7 +82,7 @@ defineExpose({ focus: () => input.value?.focus() });
             />
             <button
                 type="submit"
-                class="btn btn-primary btn-sm absolute top-1/2 right-2 -translate-y-1/2"
+                class="btn btn-primary absolute top-1/2 right-2.5 !h-9 -translate-y-1/2"
                 :disabled="!hasInput || busy"
             >
                 Add
@@ -100,11 +100,7 @@ defineExpose({ focus: () => input.value?.focus() });
             aria-live="polite"
         >
             <span class="text-ink-600 dark:text-ink-400">Understood:</span>
-            <span
-                v-for="c in parsed.recognized"
-                :key="c.kind + c.text"
-                class="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2 py-0.5 font-medium text-accent-700 dark:bg-accent-950 dark:text-accent-300"
-            >
+            <span v-for="c in parsed.recognized" :key="c.kind + c.text" class="pill pill-accent animate-pop-in">
                 <Icon
                     :name="
                         c.kind === 'due'
